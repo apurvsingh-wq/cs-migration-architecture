@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoinSwitch Migration Architecture</title>
+<style>
+  :root { --bg:#0a0e17; --s:#111827; --b:#1e2d3d; --t:#e2e8f0; --m:#7a8899; --c:#22d3ee; --g:#10b981; --p:#a78bfa; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--t); font-family:'Inter',-apple-system,sans-serif; min-height:100vh; display:flex; align-items:center; justify-content:center; }
+  .wrap { max-width:640px; padding:40px 24px; text-align:center; }
+  h1 { font-size:28px; font-weight:800; margin-bottom:8px; }
+  h1 span { color:var(--c); }
+  .sub { color:var(--m); font-size:14px; margin-bottom:40px; }
+  .cards { display:flex; flex-direction:column; gap:16px; }
+  a.card { display:block; background:var(--s); border:1px solid var(--b); border-radius:14px; padding:24px; text-decoration:none; text-align:left; transition:border-color 0.2s, transform 0.2s; }
+  a.card:hover { transform:translateY(-2px); }
+  a.card.c:hover { border-color:var(--c); }
+  a.card.p:hover { border-color:var(--p); }
+  a.card.g:hover { border-color:var(--g); }
+  .card h2 { font-size:16px; font-weight:700; margin-bottom:6px; }
+  .card.c h2 { color:var(--c); }
+  .card.p h2 { color:var(--p); }
+  .card.g h2 { color:var(--g); }
+  .card p { font-size:13px; color:var(--m); line-height:1.5; }
+  .badge { display:inline-block; font-size:10px; font-weight:700; letter-spacing:0.5px; padding:3px 8px; border-radius:4px; margin-top:10px; }
+  .card.c .badge { background:rgba(34,211,238,0.12); color:var(--c); }
+  .card.p .badge { background:rgba(167,139,250,0.12); color:var(--p); }
+  .card.g .badge { background:rgba(16,185,129,0.12); color:var(--g); }
+  .foot { margin-top:32px; font-size:11px; color:var(--m); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Migration <span>Architecture</span></h1>
+  <div class="sub">Pocock Skills Integration &mdash; CoinSwitch Flutter Migration</div>
+  <div class="cards">
+    <a href="index.html" class="card c">
+      <h2>Migration Build Architecture</h2>
+      <p>Full integration view: foundation layer (CONTEXT.md, ADRs, git guardrails), gate pipeline with skill injection points at each step, and 4 feedback loops connecting gates.</p>
+      <span class="badge">MAIN DIAGRAM</span>
+    </a>
+    <a href="gate-map.html" class="card p">
+      <h2>Pocock Skills x Gate Map</h2>
+      <p>Block diagram showing which of the 23 Pocock skills land in which migration gate. 5 adopted directly, 7 synthesized into existing workflow, 11 skipped.</p>
+      <span class="badge">SKILL MAPPING</span>
+    </a>
+    <a href="deepening.html" class="card g">
+      <h2>Futures Deepening Proposal</h2>
+      <p>Architecture consolidation: merge 2 repos (-847 LOC), consolidate 3 notifiers (-155 LOC), extract PnL aggregator. Before/after with endpoint table and target architecture.</p>
+      <span class="badge">REFACTOR PLAN</span>
+    </a>
+  </div>
+  <div class="foot">Source: mattpocock/skills (23 evaluated) &bull; 2026-04-27</div>
+</div>
+</body>
+</html>

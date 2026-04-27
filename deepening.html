@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Futures Architecture Deepening Proposal</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface-2: #1a2332;
+    --border: #1e2d3d;
+    --text: #e2e8f0;
+    --text-muted: #8896a8;
+    --accent: #22d3ee;
+    --accent-dim: rgba(34,211,238,0.12);
+    --green: #10b981;
+    --green-dim: rgba(16,185,129,0.12);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.12);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.12);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter','SF Pro Display',-apple-system,sans-serif; line-height:1.6; }
+  .container { max-width:1200px; margin:0 auto; padding:40px 24px; }
+
+  /* Header */
+  .header { text-align:center; margin-bottom:56px; }
+  .header h1 { font-size:36px; font-weight:700; letter-spacing:-0.5px; margin-bottom:8px; }
+  .header h1 span { color:var(--accent); }
+  .header .subtitle { color:var(--text-muted); font-size:15px; }
+  .badge-row { display:flex; justify-content:center; gap:12px; margin-top:16px; flex-wrap:wrap; }
+  .badge { padding:4px 14px; border-radius:20px; font-size:12px; font-weight:600; letter-spacing:0.5px; }
+  .badge-cyan { background:var(--accent-dim); color:var(--accent); border:1px solid rgba(34,211,238,0.25); }
+  .badge-green { background:var(--green-dim); color:var(--green); border:1px solid rgba(16,185,129,0.25); }
+  .badge-amber { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(245,158,11,0.25); }
+
+  /* Stats bar */
+  .stats-bar { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:48px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; text-align:center; }
+  .stat-card .value { font-size:32px; font-weight:700; color:var(--accent); }
+  .stat-card .label { font-size:13px; color:var(--text-muted); margin-top:4px; }
+
+  /* Sections */
+  .section { margin-bottom:48px; }
+  .section-title { font-size:13px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); margin-bottom:20px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+
+  /* Vocabulary cards */
+  .vocab-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:40px; }
+  .vocab-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .vocab-card .term { font-weight:700; font-size:14px; color:var(--accent); margin-bottom:4px; }
+  .vocab-card .def { font-size:13px; color:var(--text-muted); line-height:1.5; }
+
+  /* Opportunity cards */
+  .opp-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-bottom:24px; overflow:hidden; }
+  .opp-header { padding:24px 28px 16px; display:flex; justify-content:space-between; align-items:flex-start; }
+  .opp-header h3 { font-size:20px; font-weight:700; }
+  .opp-impact { text-align:right; }
+  .opp-impact .num { font-size:28px; font-weight:700; }
+  .opp-impact .unit { font-size:13px; color:var(--text-muted); }
+  .opp-body { padding:0 28px 28px; }
+  .opp-body p { color:var(--text-muted); font-size:14px; margin-bottom:16px; }
+
+  /* Before/After comparison */
+  .compare { display:grid; grid-template-columns:1fr 48px 1fr; gap:0; margin:20px 0; align-items:stretch; }
+  .compare-box { border-radius:12px; padding:20px; }
+  .compare-before { background:var(--red-dim); border:1px solid rgba(239,68,68,0.2); }
+  .compare-after { background:var(--green-dim); border:1px solid rgba(16,185,129,0.2); }
+  .compare-arrow { display:flex; align-items:center; justify-content:center; color:var(--text-muted); font-size:24px; }
+  .compare-box .label { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:10px; }
+  .compare-before .label { color:var(--red); }
+  .compare-after .label { color:var(--green); }
+  .compare-box .item { font-size:13px; color:var(--text); margin-bottom:6px; display:flex; align-items:baseline; gap:6px; }
+  .compare-box .item::before { content:''; display:inline-block; width:5px; height:5px; border-radius:50%; flex-shrink:0; margin-top:6px; }
+  .compare-before .item::before { background:var(--red); }
+  .compare-after .item::before { background:var(--green); }
+
+  /* Endpoint table */
+  .endpoint-table { width:100%; border-collapse:collapse; margin:16px 0; font-size:13px; }
+  .endpoint-table th { text-align:left; padding:10px 14px; background:var(--surface-2); color:var(--text-muted); font-weight:600; font-size:11px; letter-spacing:0.5px; text-transform:uppercase; border-bottom:1px solid var(--border); }
+  .endpoint-table td { padding:10px 14px; border-bottom:1px solid var(--border); }
+  .endpoint-table tr:last-child td { border-bottom:none; }
+  .endpoint-table code { background:var(--surface-2); padding:2px 6px; border-radius:4px; font-size:12px; color:var(--accent); }
+  .check { color:var(--green); font-weight:700; }
+  .cross { color:var(--red); font-weight:700; }
+  .dup { color:var(--amber); font-weight:700; }
+
+  /* Code block */
+  .code-block { background:#0d1117; border:1px solid var(--border); border-radius:10px; padding:18px 20px; font-family:'JetBrains Mono','Fira Code',monospace; font-size:13px; line-height:1.7; overflow-x:auto; margin:16px 0; }
+  .code-block .kw { color:#ff7b72; }
+  .code-block .type { color:#79c0ff; }
+  .code-block .fn { color:#d2a8ff; }
+  .code-block .str { color:#a5d6ff; }
+  .code-block .comment { color:#8b949e; font-style:italic; }
+
+  /* Hidden items */
+  .hidden-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin:16px 0; }
+  .hidden-item { background:var(--surface-2); border-radius:8px; padding:12px 16px; font-size:13px; display:flex; align-items:baseline; gap:8px; }
+  .hidden-item .icon { color:var(--purple); font-size:16px; flex-shrink:0; }
+
+  /* Kill list */
+  .kill-table { width:100%; border-collapse:collapse; font-size:13px; margin:16px 0; }
+  .kill-table th { text-align:left; padding:10px 14px; background:var(--red-dim); color:var(--red); font-weight:600; font-size:11px; letter-spacing:0.5px; text-transform:uppercase; }
+  .kill-table td { padding:10px 14px; border-bottom:1px solid var(--border); }
+  .kill-table .strike { text-decoration:line-through; color:var(--text-muted); }
+  .kill-table .reason { color:var(--text-muted); font-size:12px; }
+
+  /* Architecture diagram */
+  .arch-diagram { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:32px; margin:24px 0; }
+  .arch-layer { margin-bottom:20px; text-align:center; }
+  .arch-box { display:inline-block; background:var(--surface-2); border:2px solid; border-radius:12px; padding:16px 28px; min-width:340px; text-align:left; }
+  .arch-box h4 { font-size:15px; font-weight:700; margin-bottom:8px; }
+  .arch-box .methods { font-size:12px; font-family:monospace; color:var(--text-muted); line-height:1.8; }
+  .arch-arrow { color:var(--text-muted); font-size:24px; margin:8px 0; text-align:center; }
+  .arch-box.data { border-color:var(--accent); }
+  .arch-box.data h4 { color:var(--accent); }
+  .arch-box.coord { border-color:var(--green); }
+  .arch-box.coord h4 { color:var(--green); }
+  .arch-box.domain { border-color:var(--purple); }
+  .arch-box.domain h4 { color:var(--purple); }
+  .arch-box.screen { border-color:var(--amber); }
+  .arch-box.screen h4 { color:var(--amber); }
+
+  /* Timeline */
+  .timeline { position:relative; padding-left:32px; margin:20px 0; }
+  .timeline::before { content:''; position:absolute; left:11px; top:4px; bottom:4px; width:2px; background:var(--border); }
+  .timeline-step { position:relative; margin-bottom:20px; }
+  .timeline-step::before { content:''; position:absolute; left:-25px; top:6px; width:12px; height:12px; border-radius:50%; border:2px solid; }
+  .timeline-step:nth-child(1)::before { border-color:var(--purple); background:var(--purple-dim); }
+  .timeline-step:nth-child(2)::before { border-color:var(--accent); background:var(--accent-dim); }
+  .timeline-step:nth-child(3)::before { border-color:var(--green); background:var(--green-dim); }
+  .timeline-step:nth-child(4)::before { border-color:var(--red); background:var(--red-dim); }
+  .timeline-step h4 { font-size:14px; font-weight:700; margin-bottom:4px; }
+  .timeline-step p { font-size:13px; color:var(--text-muted); }
+
+  /* Outcome table */
+  .outcome-table { width:100%; border-collapse:collapse; font-size:14px; margin:16px 0; }
+  .outcome-table th { text-align:left; padding:12px 16px; background:var(--surface-2); color:var(--text-muted); font-weight:600; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; }
+  .outcome-table td { padding:12px 16px; border-bottom:1px solid var(--border); }
+  .outcome-table .before { color:var(--red); }
+  .outcome-table .after { color:var(--green); font-weight:600; }
+
+  /* Deletion test callout */
+  .callout { border-radius:10px; padding:16px 20px; margin:16px 0; font-size:13px; }
+  .callout-info { background:var(--accent-dim); border-left:3px solid var(--accent); }
+  .callout-warn { background:var(--amber-dim); border-left:3px solid var(--amber); }
+  .callout-pass { background:var(--green-dim); border-left:3px solid var(--green); }
+  .callout .title { font-weight:700; margin-bottom:4px; }
+
+  /* Responsive */
+  @media(max-width:768px) {
+    .stats-bar { grid-template-columns:repeat(2,1fr); }
+    .compare { grid-template-columns:1fr; }
+    .compare-arrow { transform:rotate(90deg); padding:8px; }
+    .header h1 { font-size:28px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Futures Architecture <span>Deepening</span></h1>
+    <div class="subtitle">Consolidating shallow modules into deep, testable units</div>
+    <div class="badge-row">
+      <span class="badge badge-cyan">Pocock / Ousterhout Method</span>
+      <span class="badge badge-green">27% Code Reduction</span>
+      <span class="badge badge-amber">3 Deep Modules Replace 18 Shallow</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="value">3,500</div>
+      <div class="label">Current Futures LOC</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:var(--green)">2,470</div>
+      <div class="label">Proposed Futures LOC</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:var(--red)">1,030</div>
+      <div class="label">LOC Eliminated</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:var(--purple)">73</div>
+      <div class="label">Shallow LOC Deleted</div>
+    </div>
+  </div>
+
+  <!-- Vocabulary -->
+  <div class="section">
+    <div class="section-title">Architecture Vocabulary</div>
+    <div class="vocab-grid">
+      <div class="vocab-card">
+        <div class="term">Deep Module</div>
+        <div class="def">Small interface hiding significant implementation. High leverage for callers.</div>
+      </div>
+      <div class="vocab-card">
+        <div class="term">Shallow Module</div>
+        <div class="def">Interface as complex as its implementation. Pure indirection, no leverage.</div>
+      </div>
+      <div class="vocab-card">
+        <div class="term">Deletion Test</div>
+        <div class="def">Delete the module. Does complexity vanish (pass-through) or reappear in N callers (earns keep)?</div>
+      </div>
+      <div class="vocab-card">
+        <div class="term">Seam</div>
+        <div class="def">Where behavior can be altered without editing in place. Injection point for adapters.</div>
+      </div>
+      <div class="vocab-card">
+        <div class="term">Locality</div>
+        <div class="def">Bugs, changes, and knowledge concentrated in one place. Fix once, fixed everywhere.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Opportunity 1 -->
+  <div class="section">
+    <div class="section-title">Opportunity 1 &mdash; Highest Leverage</div>
+    <div class="opp-card">
+      <div class="opp-header">
+        <h3>Merge FuturesRepository + KuberFuturesRepository</h3>
+        <div class="opp-impact">
+          <div class="num" style="color:var(--green)">-847</div>
+          <div class="unit">lines of code</div>
+        </div>
+      </div>
+      <div class="opp-body">
+        <p>Two repositories call <strong>identical endpoints</strong> with near-identical parsing. The only difference: one parameterizes <code>exchange</code>, the other hardcodes <code>BYBIT</code>. Response parsing is 100% duplicate.</p>
+
+        <table class="endpoint-table">
+          <thead>
+            <tr><th>Endpoint</th><th>FuturesRepo (781 LOC)</th><th>KuberFuturesRepo (366 LOC)</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>/futures-v2/open-positions</code></td><td>parameterized exchange</td><td>hardcoded BYBIT</td><td><span class="dup">DUPLICATE</span></td></tr>
+            <tr><td><code>/futures/kuber/assets</code></td><td>identical</td><td>identical</td><td><span class="dup">DUPLICATE</span></td></tr>
+            <tr><td><code>/futures/ticker/24hr/all-pairs</code></td><td>identical</td><td>identical</td><td><span class="dup">DUPLICATE</span></td></tr>
+            <tr><td><code>/dma/futures/wallet-balance</code></td><td>identical</td><td>identical</td><td><span class="dup">DUPLICATE</span></td></tr>
+            <tr><td><code>/futures-v2/leverage</code></td><td><span class="check">PRO only</span></td><td>&mdash;</td><td>unique</td></tr>
+            <tr><td><code>/dma/futures/positions</code></td><td>&mdash;</td><td>&mdash;</td><td>DMA only</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-warn">
+          <div class="title">Deletion Test</div>
+          If both repos deleted: complexity reappears in callers (raw Dio calls). The repos earn their keep &mdash; but the duplication doesn't.
+        </div>
+
+        <div class="compare">
+          <div class="compare-box compare-before">
+            <div class="label">Before &mdash; 2 Shallow Repos</div>
+            <div class="item">FuturesRepository &mdash; 781 LOC</div>
+            <div class="item">KuberFuturesRepository &mdash; 366 LOC</div>
+            <div class="item">Duplicate parsing in every method</div>
+            <div class="item">Callers choose which repo by context</div>
+            <div class="item">Header injection scattered</div>
+          </div>
+          <div class="compare-arrow">&rarr;</div>
+          <div class="compare-box compare-after">
+            <div class="label">After &mdash; 1 Deep Module</div>
+            <div class="item">FuturesTradingDataModule &mdash; ~300 LOC</div>
+            <div class="item">PlatformConfig injected at construction</div>
+            <div class="item">5 methods cover all endpoints</div>
+            <div class="item">Response parsing normalized once</div>
+            <div class="item">Header injection centralized</div>
+          </div>
+        </div>
+
+        <div class="code-block">
+<span class="kw">class</span> <span class="type">FuturesTradingDataModule</span> {
+  <span class="type">FuturesTradingDataModule</span>(<span class="kw">this</span>._apiClient, {<span class="kw">required</span> <span class="kw">this</span>.platformConfig});
+
+  <span class="comment">// 5 deep methods &mdash; small interface, large implementation</span>
+  <span class="type">Future</span>&lt;<span class="type">List</span>&lt;<span class="type">FuturesPosition</span>&gt;&gt; <span class="fn">getOpenPositions</span>();
+  <span class="type">Future</span>&lt;<span class="type">List</span>&lt;<span class="type">FuturesOrder</span>&gt;&gt; <span class="fn">getOpenOrders</span>();
+  <span class="type">Future</span>&lt;<span class="type">WalletBalance</span>&gt; <span class="fn">getWalletBalance</span>();
+  <span class="type">Future</span>&lt;<span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">TickerData</span>&gt;&gt; <span class="fn">getAllTickers</span>();
+  <span class="type">Future</span>&lt;<span class="type">List</span>&lt;<span class="type">FuturesAsset</span>&gt;&gt; <span class="fn">getAllAssets</span>();
+}
+        </div>
+
+        <div class="hidden-grid">
+          <div class="hidden-item"><span class="icon">~</span> Platform ID header injection</div>
+          <div class="hidden-item"><span class="icon">~</span> Exchange parameterization</div>
+          <div class="hidden-item"><span class="icon">~</span> Response parsing normalization</div>
+          <div class="hidden-item"><span class="icon">~</span> Portfolio data fallback chain</div>
+          <div class="hidden-item"><span class="icon">~</span> Sub-account UUID injection</div>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="title">Seam: PlatformConfig</div>
+          Different adapters for PRO (<code>CS_PRO</code>), Kuber (<code>INR_FUTURES</code>), HNI (<code>CS_PRO</code>) &mdash; injected at construction, not scattered across methods.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Opportunity 2 -->
+  <div class="section">
+    <div class="section-title">Opportunity 2 &mdash; Unified Coordination</div>
+    <div class="opp-card">
+      <div class="opp-header">
+        <h3>Consolidate 3 State Notifiers into Coordinator</h3>
+        <div class="opp-impact">
+          <div class="num" style="color:var(--green)">-155</div>
+          <div class="unit">LOC + unified retry</div>
+        </div>
+      </div>
+      <div class="opp-body">
+        <p>Three notifiers manage tightly coupled state independently. They are <strong>always consumed together</strong> &mdash; <code>candle_chart_positions_provider.dart</code> watches all three. Each duplicates retry logic and subaccount bucketing.</p>
+
+        <table class="endpoint-table">
+          <thead>
+            <tr><th>Notifier</th><th>LOC</th><th>Duplicated Concerns</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>futuresUserBalanceNotifier</code></td><td>87</td><td>Retry with backoff, 401 handling, last-known preservation</td></tr>
+            <tr><td><code>futuresOpenPositionsNotifier</code></td><td>90</td><td>Multi-subaccount flattening, cwId mapping, API fallback</td></tr>
+            <tr><td><code>futuresOpenOrdersNotifier</code></td><td>228</td><td>Subaccount bucketing, optimistic placeholders, order lifecycle</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-pass">
+          <div class="title">Deletion Test: Earns Its Keep</div>
+          The optimistic update logic in futuresOpenOrdersNotifier (228 LOC) prevents UI flicker on slow networks. This complexity is legitimate &mdash; but it shouldn't be duplicated.
+        </div>
+
+        <div class="compare">
+          <div class="compare-box compare-before">
+            <div class="label">Before &mdash; 3 Independent Notifiers</div>
+            <div class="item">Retry logic duplicated 3x</div>
+            <div class="item">Subaccount bucketing duplicated 2x</div>
+            <div class="item">401 handling in each notifier</div>
+            <div class="item">No atomic refresh (race conditions)</div>
+            <div class="item">405 LOC total</div>
+          </div>
+          <div class="compare-arrow">&rarr;</div>
+          <div class="compare-box compare-after">
+            <div class="label">After &mdash; 1 Coordinator</div>
+            <div class="item">Single retry strategy</div>
+            <div class="item">Single bucketing algorithm</div>
+            <div class="item">refreshAll() is atomic</div>
+            <div class="item">Optimistic updates preserved</div>
+            <div class="item">~250 LOC total</div>
+          </div>
+        </div>
+
+        <div class="code-block">
+<span class="kw">class</span> <span class="type">FuturesTradingStateCoordinator</span> {
+  <span class="comment">// Single entry point &mdash; refreshes all three atomically</span>
+  <span class="type">Future</span>&lt;<span class="kw">void</span>&gt; <span class="fn">refreshAll</span>();
+
+  <span class="comment">// Exposed state (downstream providers watch these)</span>
+  <span class="type">ValueNotifier</span>&lt;<span class="type">AsyncValue</span>&lt;<span class="type">WalletBalance</span>&gt;&gt; balance;
+  <span class="type">ValueNotifier</span>&lt;<span class="type">AsyncValue</span>&lt;<span class="type">List</span>&lt;<span class="type">FuturesPosition</span>&gt;&gt;&gt; positions;
+  <span class="type">ValueNotifier</span>&lt;<span class="type">AsyncValue</span>&lt;<span class="type">List</span>&lt;<span class="type">FuturesOrder</span>&gt;&gt;&gt; orders;
+
+  <span class="comment">// Order lifecycle (optimistic updates preserved)</span>
+  <span class="kw">void</span> <span class="fn">addOptimisticOrder</span>(<span class="type">FuturesOrder</span> order);
+  <span class="kw">void</span> <span class="fn">removeOrder</span>(<span class="type">String</span> orderId);
+}
+        </div>
+
+        <p style="margin-top:16px"><strong>Locality gain:</strong> Retry bug? Fix in one place. Subaccount mapping change? One place. New subaccount type? One place.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Opportunity 3 -->
+  <div class="section">
+    <div class="section-title">Opportunity 3 &mdash; Testability Extraction</div>
+    <div class="opp-card">
+      <div class="opp-header">
+        <h3>Extract FuturesPnlAggregator</h3>
+        <div class="opp-impact">
+          <div class="num" style="color:var(--purple)">+test</div>
+          <div class="unit">pure domain logic</div>
+        </div>
+      </div>
+      <div class="opp-body">
+        <p><code>FuturesRealtimePnlNotifier</code> (222 LOC) mixes three concerns: real-time price listening (NATS), PnL calculation, and throttling. The PnL calculation is <strong>pure domain logic</strong> buried inside a notifier.</p>
+
+        <div class="compare">
+          <div class="compare-box compare-before">
+            <div class="label">Before &mdash; Mixed Concerns</div>
+            <div class="item">NATS price listening</div>
+            <div class="item">PnL aggregation</div>
+            <div class="item">INR/USDT conversion</div>
+            <div class="item">100ms throttle debounce</div>
+            <div class="item">Liquidation risk flagging</div>
+            <div class="item">All in one 222 LOC notifier</div>
+          </div>
+          <div class="compare-arrow">&rarr;</div>
+          <div class="compare-box compare-after">
+            <div class="label">After &mdash; Extracted Pure Function</div>
+            <div class="item">FuturesPnlAggregator: pure function</div>
+            <div class="item">No NATS, no timers, no providers</div>
+            <div class="item">Testable with just positions + rate</div>
+            <div class="item">Notifier becomes thin listener</div>
+            <div class="item">Currency conversion isolated</div>
+          </div>
+        </div>
+
+        <div class="code-block">
+<span class="kw">class</span> <span class="type">FuturesPnlAggregator</span> {
+  <span class="type">FuturesRealtimePnlState</span> <span class="fn">aggregate</span>({
+    <span class="kw">required</span> <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">FuturesPositionWithPnl</span>&gt; positions,
+    <span class="kw">required</span> <span class="kw">double</span> usdtInrRate,
+    <span class="kw">required</span> <span class="type">ScalperCurrencyMode</span> mode,
+  });
+}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kill List -->
+  <div class="section">
+    <div class="section-title">Kill List &mdash; Shallow Modules to Delete</div>
+    <table class="kill-table">
+      <thead>
+        <tr><th>Module</th><th>LOC</th><th>Deletion Test Result</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="strike">futuresOrderRepositoryProvider</span></td>
+          <td>3</td>
+          <td><span class="reason">1-line constructor forwarding. Complexity vanishes on deletion.</span></td>
+        </tr>
+        <tr>
+          <td><span class="strike">8 use case providers</span></td>
+          <td>24</td>
+          <td><span class="reason">Each is 3 LOC of pure forwarding to repo. Zero domain logic.</span></td>
+        </tr>
+        <tr>
+          <td><span class="strike">feeCreditBalanceProvider</span></td>
+          <td>12</td>
+          <td><span class="reason">Auth guard + repo call. Guard could be shared middleware.</span></td>
+        </tr>
+        <tr>
+          <td><span class="strike">futuresClosedOrdersNotifier</span></td>
+          <td>34</td>
+          <td><span class="reason">Thin AsyncValue wrapper around a single API call. No caching, no dedup.</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout callout-warn">
+      <div class="title">73 LOC of pure pass-through</div>
+      Every module in the kill list passes the deletion test as "complexity vanishes." They hide zero implementation &mdash; they are the implementation.
+    </div>
+  </div>
+
+  <!-- Target Architecture -->
+  <div class="section">
+    <div class="section-title">Target Architecture</div>
+    <div class="arch-diagram">
+      <div class="arch-layer">
+        <div class="arch-box data">
+          <h4>FuturesTradingDataModule</h4>
+          <div class="methods">
+            getOpenPositions() &bull; getOpenOrders() &bull; getWalletBalance()<br>
+            getAllTickers() &bull; getAllAssets()<br>
+            <em style="color:var(--accent)">Seam: PlatformConfig (PRO / Kuber / HNI)</em>
+          </div>
+        </div>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <div class="arch-box coord">
+          <h4>FuturesTradingStateCoordinator</h4>
+          <div class="methods">
+            refreshAll() &bull; balance &bull; positions &bull; orders<br>
+            addOptimisticOrder() &bull; removeOrder()<br>
+            <em style="color:var(--green)">Unified retry + subaccount bucketing</em>
+          </div>
+        </div>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <div class="arch-box domain">
+          <h4>Domain Services</h4>
+          <div class="methods">
+            FuturesPnlAggregator &bull; LiquidationCalculator &bull; MarginValidator<br>
+            <em style="color:var(--purple)">Pure functions, testable without providers</em>
+          </div>
+        </div>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer" style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+        <div class="arch-box screen" style="min-width:180px">
+          <h4>CandleChart</h4>
+          <div class="methods">watches coordinator</div>
+        </div>
+        <div class="arch-box screen" style="min-width:180px">
+          <h4>Positions</h4>
+          <div class="methods">watches coordinator</div>
+        </div>
+        <div class="arch-box screen" style="min-width:180px">
+          <h4>Orders</h4>
+          <div class="methods">watches coordinator</div>
+        </div>
+        <div class="arch-box screen" style="min-width:180px">
+          <h4>ScalperMode</h4>
+          <div class="methods">watches coordinator</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Implementation Timeline -->
+  <div class="section">
+    <div class="section-title">Implementation Order</div>
+    <div class="timeline">
+      <div class="timeline-step">
+        <h4>Step 1: Extract PnlAggregator</h4>
+        <p>Smallest change, testable in isolation, zero risk. Create pure function, write tests, thin out the notifier.</p>
+      </div>
+      <div class="timeline-step">
+        <h4>Step 2: Merge Repositories</h4>
+        <p>Biggest LOC win (847 saved). Clear seam via PlatformConfig. Migrate callers one by one. Delete old repos.</p>
+      </div>
+      <div class="timeline-step">
+        <h4>Step 3: Consolidate Notifiers</h4>
+        <p>Most complex. Build coordinator with unified retry + bucketing. Depends on step 2. Preserve optimistic updates.</p>
+      </div>
+      <div class="timeline-step">
+        <h4>Step 4: Delete Shallow Modules</h4>
+        <p>Cleanup after steps 1-3 prove stable. Remove 12 pass-through wrappers (73 LOC). Never break the build mid-step.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Outcome Table -->
+  <div class="section">
+    <div class="section-title">Estimated Outcome</div>
+    <table class="outcome-table">
+      <thead>
+        <tr><th>Metric</th><th>Before</th><th>After</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Repository files</td><td class="before">3 files (1,410 LOC)</td><td class="after">1 module (300 LOC)</td></tr>
+        <tr><td>State notifiers</td><td class="before">3 notifiers (405 LOC)</td><td class="after">1 coordinator (250 LOC)</td></tr>
+        <tr><td>Shallow wrappers</td><td class="before">12 modules (73 LOC)</td><td class="after">0</td></tr>
+        <tr><td>Total Futures LOC</td><td class="before">~3,500</td><td class="after">~2,470</td></tr>
+        <tr><td>Test surface</td><td class="before">Notifier-level (mock-heavy)</td><td class="after">Module interface (integration-style)</td></tr>
+        <tr><td>Retry implementations</td><td class="before">3 (divergent)</td><td class="after">1 (unified)</td></tr>
+        <tr><td>Subaccount bucketing</td><td class="before">2 (divergent)</td><td class="after">1 (unified)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <div style="text-align:center; padding:32px 0; border-top:1px solid var(--border); margin-top:32px;">
+    <div style="color:var(--text-muted); font-size:13px;">
+      Methodology: <strong>improve-codebase-architecture</strong> (Pocock) + <strong>A Philosophy of Software Design</strong> (Ousterhout)<br>
+      Generated 2026-04-26 &bull; CoinSwitch Flutter Migration
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

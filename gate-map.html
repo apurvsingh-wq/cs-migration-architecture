@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pocock Skills x Migration Gates — Block Diagram</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface-2: #1a2332;
+    --surface-3: #1f2b3d;
+    --border: #1e2d3d;
+    --text: #e2e8f0;
+    --muted: #7a8899;
+    --cyan: #22d3ee;
+    --cyan-dim: rgba(34,211,238,0.10);
+    --cyan-border: rgba(34,211,238,0.25);
+    --green: #10b981;
+    --green-dim: rgba(16,185,129,0.10);
+    --green-border: rgba(16,185,129,0.25);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.10);
+    --purple-border: rgba(167,139,250,0.25);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.10);
+    --amber-border: rgba(245,158,11,0.25);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.10);
+    --red-border: rgba(239,68,68,0.25);
+    --pink: #ec4899;
+    --pink-dim: rgba(236,72,153,0.10);
+    --pink-border: rgba(236,72,153,0.25);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.10);
+    --blue-border: rgba(59,130,246,0.25);
+    --teal: #14b8a6;
+    --teal-dim: rgba(20,184,166,0.10);
+    --teal-border: rgba(20,184,166,0.25);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter','SF Pro Display',-apple-system,sans-serif; }
+  .page { max-width:1400px; margin:0 auto; padding:40px 24px 60px; }
+
+  /* Header */
+  .header { text-align:center; margin-bottom:48px; }
+  .header h1 { font-size:32px; font-weight:700; letter-spacing:-0.5px; }
+  .header h1 .accent { color:var(--cyan); }
+  .header .sub { color:var(--muted); font-size:14px; margin-top:6px; }
+
+  /* Legend */
+  .legend { display:flex; justify-content:center; gap:24px; margin-bottom:40px; flex-wrap:wrap; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .legend-dot { width:12px; height:12px; border-radius:3px; }
+
+  /* Gate flow */
+  .flow { position:relative; }
+  .gate-row { display:grid; grid-template-columns:200px 1fr; gap:0; margin-bottom:0; position:relative; }
+
+  /* Gate label */
+  .gate-label { padding:24px 16px 24px 0; display:flex; align-items:flex-start; justify-content:flex-end; position:relative; }
+  .gate-label::after { content:''; position:absolute; right:0; top:0; bottom:0; width:2px; background:var(--border); }
+  .gate-tag { padding:6px 14px; border-radius:8px; font-size:13px; font-weight:700; text-align:right; white-space:nowrap; }
+
+  /* Gate content */
+  .gate-content { padding:20px 0 20px 28px; position:relative; min-height:80px; }
+  .gate-content::before { content:''; position:absolute; left:0; top:0; bottom:0; width:0; }
+
+  /* Connector dots */
+  .gate-row:not(:last-child) .gate-label::before {
+    content:'';
+    position:absolute;
+    right:-5px;
+    bottom:-4px;
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:var(--surface);
+    border:2px solid var(--border);
+    z-index:2;
+  }
+
+  /* Skills in gate */
+  .skills-row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; }
+
+  /* Skill card */
+  .skill-card { border-radius:10px; padding:14px 18px; min-width:220px; max-width:360px; flex:1; border:1px solid; position:relative; }
+  .skill-card .name { font-size:13px; font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:6px; }
+  .skill-card .name .type-badge { font-size:9px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; padding:2px 6px; border-radius:4px; }
+  .skill-card .desc { font-size:12px; line-height:1.5; }
+  .skill-card .artifact { font-size:11px; margin-top:8px; font-family:monospace; padding:4px 8px; border-radius:4px; display:inline-block; }
+
+  /* Adopt = cyan */
+  .skill-adopt { background:var(--cyan-dim); border-color:var(--cyan-border); }
+  .skill-adopt .name { color:var(--cyan); }
+  .skill-adopt .desc { color:rgba(34,211,238,0.7); }
+  .skill-adopt .type-badge { background:rgba(34,211,238,0.2); color:var(--cyan); }
+  .skill-adopt .artifact { background:rgba(34,211,238,0.1); color:var(--cyan); }
+
+  /* Synthesize = purple */
+  .skill-synth { background:var(--purple-dim); border-color:var(--purple-border); }
+  .skill-synth .name { color:var(--purple); }
+  .skill-synth .desc { color:rgba(167,139,250,0.7); }
+  .skill-synth .type-badge { background:rgba(167,139,250,0.2); color:var(--purple); }
+  .skill-synth .artifact { background:rgba(167,139,250,0.1); color:var(--purple); }
+
+  /* Infrastructure = green */
+  .skill-infra { background:var(--green-dim); border-color:var(--green-border); }
+  .skill-infra .name { color:var(--green); }
+  .skill-infra .desc { color:rgba(16,185,129,0.7); }
+  .skill-infra .type-badge { background:rgba(16,185,129,0.2); color:var(--green); }
+  .skill-infra .artifact { background:rgba(16,185,129,0.1); color:var(--green); }
+
+  /* Gate colors */
+  .gt-p0 .gate-tag { background:var(--red-dim); color:var(--red); border:1px solid var(--red-border); }
+  .gt-g1 .gate-tag { background:var(--blue-dim); color:var(--blue); border:1px solid var(--blue-border); }
+  .gt-g2 .gate-tag { background:var(--teal-dim); color:var(--teal); border:1px solid var(--teal-border); }
+  .gt-g3 .gate-tag { background:var(--amber-dim); color:var(--amber); border:1px solid var(--amber-border); }
+  .gt-g35 .gate-tag { background:var(--pink-dim); color:var(--pink); border:1px solid var(--pink-border); }
+  .gt-g4 .gate-tag { background:var(--green-dim); color:var(--green); border:1px solid var(--green-border); }
+  .gt-g5 .gate-tag { background:var(--cyan-dim); color:var(--cyan); border:1px solid var(--cyan-border); }
+  .gt-g6 .gate-tag { background:var(--purple-dim); color:var(--purple); border:1px solid var(--purple-border); }
+  .gt-g7 .gate-tag { background:var(--amber-dim); color:var(--amber); border:1px solid var(--amber-border); }
+  .gt-post .gate-tag { background:var(--surface-2); color:var(--muted); border:1px solid var(--border); }
+  .gt-all .gate-tag { background:var(--surface-3); color:var(--text); border:1px solid var(--border); }
+
+  /* No-skill gate */
+  .no-skill { color:var(--muted); font-size:12px; font-style:italic; padding:8px 0; }
+
+  /* Separator */
+  .gate-sep { border-top:1px dashed var(--border); margin:0; }
+
+  /* Summary cards */
+  .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:48px; }
+  .summary-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .summary-card h3 { font-size:14px; font-weight:700; margin-bottom:12px; }
+  .summary-card ul { list-style:none; font-size:13px; }
+  .summary-card li { padding:4px 0; display:flex; align-items:baseline; gap:8px; }
+  .summary-card li::before { content:''; width:6px; height:6px; border-radius:2px; flex-shrink:0; margin-top:5px; }
+  .sc-adopt h3 { color:var(--cyan); }
+  .sc-adopt li::before { background:var(--cyan); }
+  .sc-synth h3 { color:var(--purple); }
+  .sc-synth li::before { background:var(--purple); }
+  .sc-infra h3 { color:var(--green); }
+  .sc-infra li::before { background:var(--green); }
+
+  /* Pocock source label */
+  .source { font-size:11px; color:var(--muted); margin-top:4px; }
+  .source code { background:var(--surface-2); padding:1px 5px; border-radius:3px; font-size:10px; }
+
+  @media(max-width:900px) {
+    .gate-row { grid-template-columns:140px 1fr; }
+    .skills-row { flex-direction:column; }
+    .skill-card { max-width:100%; }
+    .summary { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <h1>Pocock Skills <span class="accent">x</span> Migration Gates</h1>
+    <div class="sub">Which skills from mattpocock/skills land in which gate of the 7-gate migration workflow</div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div> Adopted directly</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Synthesized into existing skill</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Infrastructure (always-on)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--surface-3);border:1px solid var(--border)"></div> No Pocock skill added</div>
+  </div>
+
+  <div class="flow">
+
+    <!-- ALWAYS-ON -->
+    <div class="gate-row gt-all">
+      <div class="gate-label"><div class="gate-tag">ALL GATES</div></div>
+      <div class="gate-content">
+        <div class="skills-row">
+          <div class="skill-card skill-infra">
+            <div class="name">git-guardrails <span class="type-badge">INFRA</span></div>
+            <div class="desc">PreToolUse hook blocks force push, hard reset, clean, branch -D, checkout/restore dot. Protects 3-agent parallel pipeline.</div>
+            <div class="artifact">.claude/hooks/block-dangerous-git.sh</div>
+            <div class="source">From <code>git-guardrails-claude-code</code></div>
+          </div>
+          <div class="skill-card skill-adopt">
+            <div class="name">domain-model <span class="type-badge">ADOPT</span></div>
+            <div class="desc">CONTEXT.md glossary (30+ terms) + 6 ADRs. Every gate reads CONTEXT.md for vocabulary. New decisions get ADRs.</div>
+            <div class="artifact">CONTEXT.md + docs/adr/0001-0006</div>
+            <div class="source">From <code>domain-model</code> + <code>ubiquitous-language</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- P0 REGRESSIONS -->
+    <div class="gate-row gt-p0">
+      <div class="gate-label"><div class="gate-tag">P0: REGRESSION</div></div>
+      <div class="gate-content">
+        <div class="skills-row">
+          <div class="skill-card skill-synth">
+            <div class="name">triage-issue TDD <span class="type-badge">SYNTH</span></div>
+            <div class="desc">git log affected files &rarr; classify (visual/functional/data) &rarr; <strong>RED</strong> failing test capturing regression &rarr; <strong>GREEN</strong> minimal fix &rarr; verify no cascade. Optional ADR if design flaw.</div>
+            <div class="source">From <code>triage-issue</code> + <code>tdd</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- GATE 1 OBSERVE -->
+    <div class="gate-row gt-g1">
+      <div class="gate-label"><div class="gate-tag">GATE 1: OBSERVE</div></div>
+      <div class="gate-content">
+        <div class="skills-row">
+          <div class="skill-card skill-synth">
+            <div class="name">zoom-out <span class="type-badge">SYNTH</span></div>
+            <div class="desc"><strong>Step 0</strong> before reading screen artifacts. Scan existing Flutter modules, shared providers, overlapping API clients, reuse candidates. Read CONTEXT.md for vocabulary.</div>
+            <div class="source">From <code>zoom-out</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- GATE 2 TRACE DATA -->
+    <div class="gate-row gt-g2">
+      <div class="gate-label"><div class="gate-tag">GATE 2: TRACE DATA</div></div>
+      <div class="gate-content">
+        <div class="no-skill">No Pocock skill added &mdash; existing workflow sufficient (HAR &rarr; GraphQL &rarr; response schema tracing)</div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- GATE 3 DESIGN -->
+    <div class="gate-row gt-g3">
+      <div class="gate-label"><div class="gate-tag">GATE 3: DESIGN</div></div>
+      <div class="gate-content">
+        <div class="skills-row">
+          <div class="skill-card skill-adopt">
+            <div class="name">grill-me <span class="type-badge">ADOPT</span></div>
+            <div class="desc"><strong>Step 3b</strong> after first-pass DESIGN.md. Walk every branch of the decision tree: state transitions, race conditions, data edge cases, naming against CONTEXT.md, reuse from adjacent screens.</div>
+            <div class="source">From <code>grill-me</code></div>
+          </div>
+          <div class="skill-card skill-adopt">
+            <div class="name">design-an-interface <span class="type-badge">ADOPT</span></div>
+            <div class="desc"><strong>Step 3c</strong> for complex screens (5+ sections OR 3+ data sources OR shared state). 3 parallel sub-agents with different constraints. Compare on depth, locality, seam placement. Synthesize best.</div>
+            <div class="source">From <code>design-an-interface</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- GATE 3.5 SECTION INVENTORY -->
+    <div class="gate-row gt-g35">
+      <div class="gate-label"><div class="gate-tag">GATE 3.5: INVENTORY</div></div>
+      <div class="gate-content">
+        <div class="no-skill">No Pocock skill added &mdash; existing workflow sufficient (web source &rarr; section list &rarr; cross-ref Flutter code)</div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- GATE 4 BUILD -->
+    <div class="gate-row gt-g4">
+      <div class="gate-label"><div class="gate-tag">GATE 4: BUILD</div></div>
+      <div class="gate-content">
+        <div class="skills-row">
+          <div class="skill-card skill-synth">
+            <div class="name">tdd vertical slices <span class="type-badge">SYNTH</span></div>
+            <div class="desc"><strong>Step 4a-4b:</strong> Per section: <strong>RED</strong> &mdash; write ONE failing test for section behavior &rarr; <strong>GREEN</strong> &mdash; build Flutter code to pass &rarr; never refactor while RED. Replaces post-hoc test writing.</div>
+            <div class="source">From <code>tdd</code></div>
+          </div>
+          <div class="skill-card skill-synth">
+            <div class="name">tiny commits <span class="type-badge">SYNTH</span></div>
+            <div class="desc"><strong>Step 4e:</strong> One git commit per locked section: <code>feat({screen}): lock section N</code>. Revert only the failing section, not the whole screen. Smaller merge conflicts in worktrees.</div>
+            <div class="source">From <code>request-refactor-plan</code></div>
+          </div>
+          <div class="skill-card skill-synth">
+            <div class="name">structured QA gaps <span class="type-badge">SYNTH</span></div>
+            <div class="desc"><strong>Step 4c-4d:</strong> After verification sub-agent finds gaps, produce structured issue per gap: what happened, expected, evidence, classification, root cause, TDD fix approach. Not flat gap lists.</div>
+            <div class="source">From <code>qa</code> + <code>triage-issue</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- GATE 5 ANALYZE -->
+    <div class="gate-row gt-g5">
+      <div class="gate-label"><div class="gate-tag">GATE 5: ANALYZE</div></div>
+      <div class="gate-content">
+        <div class="no-skill">No Pocock skill added &mdash; existing workflow sufficient (flutter analyze + flutter test + 4+ state tests)</div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- GATE 6 RE-VERIFY -->
+    <div class="gate-row gt-g6">
+      <div class="gate-label"><div class="gate-tag">GATE 6: RE-VERIFY</div></div>
+      <div class="gate-content">
+        <div class="no-skill">No Pocock skill added &mdash; existing workflow sufficient (network parity, visual parity, state coverage, PARITY_REPORT.md)</div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- GATE 7 SCORE -->
+    <div class="gate-row gt-g7">
+      <div class="gate-label"><div class="gate-tag">GATE 7: SCORE</div></div>
+      <div class="gate-content">
+        <div class="no-skill">No Pocock skill added &mdash; existing workflow sufficient (G1-G6 thresholds, regression pool, done_done / blocked)</div>
+      </div>
+    </div>
+    <div class="gate-sep"></div>
+
+    <!-- POST-BATCH -->
+    <div class="gate-row gt-post">
+      <div class="gate-label"><div class="gate-tag">POST-BATCH</div></div>
+      <div class="gate-content">
+        <div class="skills-row">
+          <div class="skill-card skill-adopt">
+            <div class="name">improve-codebase-architecture <span class="type-badge">ADOPT</span></div>
+            <div class="desc">After completing a batch of screens (e.g., all Futures). Find shallow modules, apply deletion test, propose deepening. First target: merge FuturesRepo + KuberRepo (-847 LOC), consolidate 3 notifiers (-155 LOC).</div>
+            <div class="artifact">docs/architecture/futures-deepening-proposal.md</div>
+            <div class="source">From <code>improve-codebase-architecture</code></div>
+          </div>
+          <div class="skill-card skill-synth">
+            <div class="name">to-issues vertical slicing <span class="type-badge">SYNTH</span></div>
+            <div class="desc">Break remaining screen gates into GitHub issues with blocking relationships. Builder agents pick from project board. GitHub as view layer on state.yaml.</div>
+            <div class="source">From <code>to-issues</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="summary-card sc-adopt">
+      <h3>Adopted Directly (5)</h3>
+      <ul>
+        <li><strong>domain-model</strong> &mdash; All gates (CONTEXT.md + ADRs)</li>
+        <li><strong>grill-me</strong> &mdash; Gate 3 design stress-test</li>
+        <li><strong>design-an-interface</strong> &mdash; Gate 3 parallel designs</li>
+        <li><strong>improve-codebase-architecture</strong> &mdash; Post-batch consolidation</li>
+        <li><strong>git-guardrails</strong> &mdash; All gates (pipeline safety)</li>
+      </ul>
+    </div>
+    <div class="summary-card sc-synth">
+      <h3>Synthesized (7)</h3>
+      <ul>
+        <li><strong>tdd vertical slices</strong> &mdash; Gate 4 RED-GREEN per section</li>
+        <li><strong>tiny commits</strong> &mdash; Gate 4 one commit per lock</li>
+        <li><strong>structured QA gaps</strong> &mdash; Gate 4 verification output</li>
+        <li><strong>zoom-out</strong> &mdash; Gate 1 Step 0 reuse scan</li>
+        <li><strong>triage-issue TDD</strong> &mdash; Priority 0 regression protocol</li>
+        <li><strong>ubiquitous-language</strong> &mdash; Folded into CONTEXT.md</li>
+        <li><strong>to-issues</strong> &mdash; Post-batch pipeline visibility</li>
+      </ul>
+    </div>
+    <div class="summary-card sc-infra">
+      <h3>Skipped (11)</h3>
+      <ul>
+        <li style="color:var(--muted)">caveman &mdash; use /compact instead</li>
+        <li style="color:var(--muted)">github-triage &mdash; state.yaml is tracker</li>
+        <li style="color:var(--muted)">to-prd &mdash; specs already exist</li>
+        <li style="color:var(--muted)">edit-article &mdash; not relevant</li>
+        <li style="color:var(--muted)">obsidian-vault &mdash; .migration/ files</li>
+        <li style="color:var(--muted)">scaffold-exercises &mdash; not relevant</li>
+        <li style="color:var(--muted)">setup-pre-commit &mdash; lefthook active</li>
+        <li style="color:var(--muted)">write-a-skill &mdash; already doing this</li>
+        <li style="color:var(--muted)">migrate-to-shoehorn &mdash; TS-specific</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin-top:48px; padding-top:24px; border-top:1px solid var(--border);">
+    <div style="color:var(--muted); font-size:12px;">
+      Source: <strong>mattpocock/skills</strong> (23 evaluated) &bull; Spec: <code>docs/superpowers/specs/2026-04-26-pocock-skills-adoption-design.md</code> &bull; CoinSwitch Flutter Migration
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
